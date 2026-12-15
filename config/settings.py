@@ -1,4 +1,4 @@
-"""Environment-backed settings for document processing and extraction."""
+"""for Environment-backed settings for document processing and extraction......BY HRUTIK"""
 
 from dataclasses import dataclass
 import os
