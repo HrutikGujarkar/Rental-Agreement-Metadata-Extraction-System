@@ -1,4 +1,4 @@
-"""Validate supported inputs and dispatch to the appropriate text reader."""
+"""Validate supported inputs and dispatch to the appropriate text reader..BY HRUTIK."""
 
 from pathlib import Path
 
