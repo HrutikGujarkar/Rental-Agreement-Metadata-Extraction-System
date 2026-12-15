@@ -1,161 +1,510 @@
-# Rental Agreement Metadata Extraction
+# Rental Agreement Metadata Extraction System
 
-An extensible document intelligence project for extracting six fields from rental agreements in DOCX and scanned PNG format. It separates document reading from semantic extraction, supports batch processing, exposes a FastAPI service, and includes a Streamlit interface and exact-match evaluator.
+An AI-powered Document Intelligence System that automatically extracts structured metadata from rental agreements in DOCX and scanned PNG formats using OCR and Large Language Models (LLMs).
 
-## Problem and dataset
+The system supports semantic document understanding, batch processing, REST API integration, an interactive Streamlit interface, and automated evaluation.
 
-The task is to identify monthly agreement value, agreement start and end dates, renewal notice in days, and both contracting parties, across differing agreement layouts. The provided archive contains 10 training documents and 4 test documents: 9 DOCX files and 5 PNG scans. `assignment-details.pdf` is included at the repository root.
+## 1. Project Overview
 
-The data has significant quality constraints:
+Rental agreements contain important information distributed across different sections, tables, and document layouts. Manually identifying and extracting this information is time-consuming and error-prone.
 
-- `6683127...` and `6683129...` are overlapping versions of the same Geraldine Galinato agreement; keep them in the same validation group.
-- Training file/label IDs do not fully align: the metadata row for `24158401-Rental-Agreement` has no training file, while `46239065-Standard-Rental-Agreement-Rental-With-Performance-Fee.docx` has no matching training CSV row. Do not infer labels from filenames or silently reassign either item.
-- `24158401-Rental-Agreement` appears in both CSVs, but the document exists only under `data/test/`. Its labels duplicate the training CSV row. The document is never read from training and must not be used for validation.
-- Some labels contain impossible dates (for example, 31 November) and some document text conflicts internally or with labels. Preserve these discrepancies for transparent evaluation.
-- Party names and spacing vary; exact-match scoring remains sensitive to those differences.
+This project automates the process using document processing, OCR, and semantic AI extraction.
 
-The dataset is retained as supplied. No model is trained from scratch; ten training examples are insufficient for a meaningful generalizable fine-tune.
+### Objectives
 
-## Architecture and methodology
+- Automate rental agreement metadata extraction.
+- Support DOCX and scanned PNG documents.
+- Extract information based on semantic meaning rather than fixed keywords or regular expressions.
+- Handle different document structures and layouts.
+- Support missing, ambiguous, and conflicting information.
+- Provide structured JSON responses.
+- Evaluate extraction performance against ground-truth metadata.
 
-1. **Input:** `src/document_loader.py` validates `.docx` and `.png` files.
-2. **Document reading:** DOCX paragraphs and tables are extracted in document order with `python-docx`. PNG images are grayscaled, contrast adjusted, lightly sharpened, and passed to Tesseract OCR.
-3. **Semantic extraction:** `src/semantic_extractor.py` sends the complete extracted text to a configurable OpenAI chat-completion model only when `EXTRACTION_PROVIDER=openai` and an API key are configured. Both OpenAI and Ollama use a strict JSON schema for the six metadata values and their internal evidence/confidence fields. The prompt distinguishes rent from deposits, commencement from signing dates, renewal from termination notice, and the two parties. Uncertain or unavailable fields should be null. Evidence and confidence are retained internally and validated before use.
-4. **Output:** The evaluation/API metadata object contains exactly six fields. Extracted values remain strings; no automatic normalization silently changes names or dates.
-5. **Evaluation:** `src/evaluator.py` performs field-by-field exact string comparison. Blank ground-truth cells are reported as unlabeled and excluded from the recall denominator. Missing predictions count as incorrect/unextracted. The micro recall aggregates all labeled field/document pairs.
+## 2. Metadata Fields
 
-By default, `EXTRACTION_PROVIDER=none`; no agreement text leaves the machine. In this mode, the pipeline returns null fields and a configuration warning. Configure a provider deliberately before expecting semantic predictions. OCR is local. The semantic provider can be OpenAI or a local Ollama server; Ollama's chat endpoint accepts JSON schema constraints, which this project uses for the returned structure ([chat API](https://docs.ollama.com/api/chat), [structured outputs](https://docs.ollama.com/capabilities/structured-outputs)).
+The system extracts the following six fields:
 
-## Technology
+| Field | Description |
+|---|---|
+| Agreement Value | Monthly rental amount |
+| Start Date | Agreement commencement date |
+| End Date | Agreement expiration date |
+| Renewal Notice | Renewal notice period in days |
+| Party One | First contracting party |
+| Party Two | Second contracting party |
 
-Python, python-docx, Pillow, Tesseract/pytesseract, OpenAI Python SDK (optional semantic provider), FastAPI, Streamlit, pandas, Pydantic, pytest.
+The system returns null when information cannot be reliably identified.
 
-## Windows setup (VS Code PowerShell)
+## 3. Technology Stack
 
-From the repository folder:
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Document Processing | python-docx |
+| Image Processing | Pillow |
+| OCR | Tesseract OCR |
+| Semantic Extraction | OpenAI / Ollama LLM |
+| Backend | FastAPI |
+| Frontend | Streamlit |
+| Data Processing | Pandas |
+| Data Validation | Pydantic |
+| Testing | Pytest |
+| Development Environment | VS Code |
+| Version Control | Git and GitHub |
+
+## 4. System Architecture
+
+The application follows a modular document-processing architecture.
+
+### Processing Pipeline
+
+1. Document Upload
+2. File Type Validation
+3. Document Text Extraction
+4. Image Preprocessing
+5. OCR Processing
+6. Semantic AI Extraction
+7. Metadata Validation
+8. Structured JSON Generation
+9. API Response / CSV Export
+10. Evaluation and Performance Reporting
+
+### Architecture Explanation
+
+**Step 1: Document Upload**
+
+The user uploads a rental agreement in DOCX or PNG format.
+
+**Step 2: Document Validation**
+
+The document loader validates the file extension and supported input format.
+
+**Step 3: DOCX Processing**
+
+The system extracts paragraphs and table content using python-docx while maintaining document order.
+
+**Step 4: Image Preprocessing**
+
+For PNG documents, Pillow performs:
+- Grayscale conversion.
+- Contrast enhancement.
+- Image sharpening.
+
+**Step 5: OCR Processing**
+
+Tesseract OCR converts scanned document images into machine-readable text.
+
+**Step 6: Semantic AI Extraction**
+
+The extracted document text is passed to a configured LLM provider.
+
+The model understands the context and identifies the six required metadata fields.
+
+The extraction process distinguishes between:
+- Monthly rent and security deposits.
+- Agreement commencement and signing dates.
+- Renewal notice and termination notice.
+- Party One and Party Two.
+
+The system uses structured JSON output and retains evidence and confidence information internally.
+
+**Step 7: Metadata Validation**
+
+Pydantic validates the extracted metadata structure. Unavailable or uncertain information is represented as null.
+
+**Step 8: Output Generation**
+
+The final result is returned as structured JSON or exported for evaluation.
+
+## 5. Project Dataset
+
+The supplied assignment dataset contains:
+
+- 10 training documents.
+- 4 test documents.
+- 9 DOCX files.
+- 5 PNG scans.
+
+The dataset also contains inconsistencies, overlapping agreements, missing document-label mappings, and conflicting metadata.
+
+These issues are handled carefully to avoid data leakage and misleading evaluation results.
+
+No model is trained from scratch because the available training dataset is too small for reliable fine-tuning.
+
+## 6. Project Structure
+
+The project is organized into modular components:
+
+```text
+rental-agreement-metadata-extraction/
+│
+├── api/
+│   └── routes.py
+│
+├── config/
+│   └── settings.py
+│
+├── src/
+│   ├── document_loader.py
+│   ├── docx_processor.py
+│   ├── image_preprocessing.py
+│   ├── ocr_processor.py
+│   ├── metadata_schema.py
+│   ├── pipeline.py
+│   ├── semantic_extractor.py
+│   └── evaluator.py
+│
+├── evaluation/
+│   └── evaluate.py
+│
+├── scripts/
+│   ├── inspect_dataset.py
+│   ├── run_predictions.py
+│   ├── run_validation.py
+│   └── run_local_after_model.ps1
+│
+├── tests/
+│
+├── data/
+│   ├── train/
+│   └── test/
+│
+├── predictions/
+│
+├── app.py
+├── main.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+## 7. Installation and Setup
+
+### Prerequisites
+
+- Python 3.11
+- Visual Studio Code
+- Git
+- Tesseract OCR
+- Ollama (optional, for local LLM inference)
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/HrutikGujarkar/rental-agreement-metadata-extraction.git
+
+cd rental-agreement-metadata-extraction
+```
+
+### Step 2: Create a Virtual Environment
 
 ```powershell
 py -3.11 -m venv .venv
+
 .\.venv\Scripts\Activate.ps1
+```
+
+### Step 3: Install Dependencies
+
+```bash
 python -m pip install --upgrade pip
+
 pip install -r requirements.txt
+```
+
+### Step 4: Configure Environment Variables
+
+Create the environment configuration file:
+
+```powershell
 Copy-Item .env.example .env
 ```
 
-Install the Tesseract OCR Windows installer separately and ensure `tesseract.exe` is on `PATH`. If it is elsewhere, set its full path in `.env`, for example:
+Never commit your actual `.env` file or API credentials.
 
-```dotenv
+### Step 5: Install Tesseract OCR
+
+Install Tesseract OCR separately on Windows.
+
+Ensure that `tesseract.exe` is available in the system PATH.
+
+If required, configure its location:
+
+```env
 TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
 ```
 
-To use a local Ollama model, the app must be running locally and the model must be downloaded. For the example model, Ollama lists a 4.7 GB download ([model page](https://ollama.com/library/qwen2.5:7b)):
+## 8. LLM Configuration
 
-```powershell
+The application supports configurable semantic extraction providers.
+
+### Option A: Ollama (Local LLM)
+
+Install Ollama and download the model:
+
+```bash
 ollama pull qwen2.5:7b
 ```
 
-Then set in `.env`:
+Configure `.env`:
 
-```dotenv
+```env
 EXTRACTION_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:7b
 ```
 
-Ollama inference is local when the base URL points to localhost. To use an external OpenAI model instead, configure credentials and provider in `.env`:
+Start the Ollama service before running extraction.
 
-```dotenv
+### Option B: OpenAI API
+
+Configure `.env`:
+
+```env
 EXTRACTION_PROVIDER=openai
 OPENAI_API_KEY=your_api_key
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-The model/provider incurs external processing and provider charges. Keep `EXTRACTION_PROVIDER=none` when documents must remain local. Never commit `.env`.
+The OpenAI provider requires valid credentials and internet access.
 
-## Run the application
+### Default Configuration
 
-Start the Streamlit interface:
+```env
+EXTRACTION_PROVIDER=none
+```
 
-```powershell
+In this mode, the application does not send document text to an external model and returns null metadata with a configuration warning.
+
+## 9. Running the Application
+
+### Start the Streamlit Frontend
+
+```bash
 streamlit run app.py
 ```
 
-Start the API in a second terminal:
+The interface allows users to upload documents and view extracted metadata.
 
-```powershell
+### Start the FastAPI Backend
+
+Open another terminal:
+
+```bash
 uvicorn main:app --reload
 ```
 
-Health endpoint: `http://127.0.0.1:8000/health`. Swagger UI: `http://127.0.0.1:8000/docs`.
+API base URL:
 
-Example single-file request:
-
-```powershell
-curl.exe -X POST "http://127.0.0.1:8000/extract" -F "file=@data/test/228094620-Rental-Agreement.pdf.docx"
+```text
+http://127.0.0.1:8000
 ```
 
-Batch endpoint accepts repeated `files` form parts:
+Swagger API documentation:
 
-```powershell
-curl.exe -X POST "http://127.0.0.1:8000/extract/batch" -F "files=@data/test/228094620-Rental-Agreement.pdf.docx" -F "files=@data/test/24158401-Rental-Agreement.png"
+```text
+http://127.0.0.1:8000/docs
 ```
 
-API responses for successful extraction contain exactly the six metadata fields. Batch responses include each filename and either its six-field metadata object or an error. Uploads are size-limited by `MAX_UPLOAD_MB`; no persistent temporary upload files are created.
+Health endpoint:
 
-## Batch predictions and evaluation
+```text
+http://127.0.0.1:8000/health
+```
 
-Generate predictions from documents only. `scripts/run_predictions.py` enumerates files in `data/test/`; it does not load `test.csv`:
+## 10. API Usage
+
+### Single Document Extraction
+
+Endpoint:
+
+```http
+POST /extract
+```
+
+Example:
 
 ```powershell
+curl.exe -X POST "http://127.0.0.1:8000/extract" `
+-F "file=@data/test/228094620-Rental-Agreement.pdf.docx"
+```
+
+### Batch Document Extraction
+
+Endpoint:
+
+```http
+POST /extract/batch
+```
+
+Example:
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8000/extract/batch" `
+-F "files=@data/test/228094620-Rental-Agreement.pdf.docx" `
+-F "files=@data/test/24158401-Rental-Agreement.png"
+```
+
+Successful extraction returns the six metadata fields. Batch responses also identify the corresponding filename and any processing errors.
+
+## 11. Example Output
+
+```json
+{
+  "agreement_value": "15000",
+  "start_date": "01 January 2025",
+  "end_date": "31 December 2025",
+  "renewal_notice": "30",
+  "party_one": "John Doe",
+  "party_two": "Jane Smith"
+}
+```
+
+*Illustrative output only. Actual values depend on the uploaded agreement.*
+
+## 12. Batch Prediction and Evaluation
+
+The project includes scripts for generating predictions and evaluating extraction performance.
+
+### Generate Test Predictions
+
+```bash
 python -m scripts.run_predictions --input-dir data/test --output predictions/test_predictions.csv
 ```
 
-Review and freeze that output before evaluating it against labels:
+This process reads the test documents without loading test labels.
 
-```powershell
+### Evaluate Test Predictions
+
+After generating and freezing predictions:
+
+```bash
 python -m evaluation.evaluate --ground-truth data/test.csv --predictions predictions/test_predictions.csv
 ```
 
-Detailed per-document/field outcomes are written to `evaluation/reports/field_results.csv`; summary counts and recalls go to `evaluation/reports/metrics.json`. Reports are generated from actual predictions, not hardcoded. The prediction script uses null values when extraction fails. A missing output row is also counted as missing.
+Evaluation reports are generated in:
 
-Run zero-shot validation against training documents with:
+```text
+evaluation/reports/
+    field_results.csv
+    metrics.json
+```
 
-```powershell
+### Training Dataset Validation
+
+```bash
 python -m scripts.run_validation
 ```
 
-The validation script predicts documents before it reads `train.csv` labels, excludes any training file also present in `data/test/`, scores only files with matching training metadata, and never reads `test.csv`. The two overlapping Geraldine documents are listed as one agreement group in `evaluation/reports/train_validation/validation_roster.csv`, so reviewers can identify that they are not independent examples. The exact-match document metrics still count both files, and should be interpreted cautiously. Predictions are written to `predictions/train_validation.csv`; detailed outcomes and metrics are written to `evaluation/reports/train_validation/validation_field_results.csv` and `evaluation/reports/train_validation/validation_metrics.json`. This is zero-shot evaluation of the configured pretrained provider, not cross-validation or a fine-tuning result.
+This performs zero-shot validation using the configured pretrained model and eligible training documents.
 
-Do not use test labels for prompt examples, tuning, or predictions. Generate and freeze test predictions before running the test evaluation command above.
+Results are stored in:
 
-For a long-running local model download, `scripts/run_local_after_model.ps1` waits up to 24 hours for the configured Ollama model, generates test predictions from files, then evaluates the completed prediction CSV and checks its hash stayed unchanged during evaluation.
+```text
+predictions/train_validation.csv
 
-### Current metric status
+evaluation/reports/train_validation/
+```
 
-No measured recall is published in this repository yet. Metrics should only be reported after a configured model has generated and frozen predictions. The default disabled-provider mode returns nulls and is intended for safe setup and API testing, not as an extraction result. The configured provider must also be available at runtime; choosing Ollama in `.env` does not install its model or start the Ollama service.
+### Evaluation Methodology
 
-## Tests and dataset audit
+The evaluation process includes:
 
-Run tests:
+- Field-level exact-match comparison.
+- Correct extraction counts.
+- Missing prediction identification.
+- Unlabeled field identification.
+- Field-level recall.
+- Overall micro recall.
 
-```powershell
+Blank ground-truth fields are excluded from the recall denominator, while missing predictions count as incorrect.
+
+No test labels are used for prompt tuning or prediction generation.
+
+## 13. Testing
+
+Execute the automated test suite:
+
+```bash
 python -m pytest
 ```
 
-Inspect metadata/file mapping:
+Inspect dataset and metadata mappings:
 
-```powershell
+```bash
 python -m scripts.inspect_dataset
 ```
 
-Tests cover DOCX paragraphs and tables, invalid input, schema shape, disabled-provider behavior, evaluation counts, API health, upload response schema, and file type rejection. OCR quality and semantic extraction accuracy depend on the local Tesseract installation and configured model provider; they require representative real scans and model credentials for meaningful end-to-end evaluation.
+The tests cover:
 
-## Limitations and next steps
+- DOCX paragraph extraction.
+- DOCX table extraction.
+- Invalid file handling.
+- Metadata schema validation.
+- Disabled-provider behavior.
+- Evaluation calculations.
+- API health endpoint.
+- File upload validation.
+- Unsupported file type rejection.
 
-- Training data is extremely small, duplicated, and inconsistently labeled; this project deliberately does not claim fine-tuning or validated generalization.
-- OCR can misread names, amounts, and dates, especially in low quality scans. Tesseract must be installed separately.
-- The OpenAI adapter is optional and requires network access, credentials, and review of the provider's data handling terms. Provider output can still be wrong; evidence and confidence are diagnostic, not a guarantee.
-- Single PNG files represent one page; multi-page scans should be supplied as separate page images or extended with a PDF/page ingestion adapter.
-- There is not yet a labeled ground-truth adjudication set. Resolve invalid/conflicting labels before treating test recall as a model quality estimate.
+## 14. Security and Reliability
 
-Future work: add OCR confidence feedback and human review, validate on a larger agreement-level split, adjudicate ground truth, measure OCR and field-level errors separately, and add configurable local vision-language model providers for deployments that cannot send document text externally.
+The system incorporates the following considerations:
+
+- File type validation.
+- Configurable upload size limits.
+- Structured output validation.
+- Temporary upload processing without persistent temporary files.
+- Environment-based API credentials.
+- Local OCR processing.
+- Optional local LLM inference.
+- Null handling for unavailable metadata.
+- Separation of test documents and test labels during prediction.
+
+Never commit API keys or sensitive agreement documents to a public repository.
+
+
+## 16. Future Enhancements
+
+- Support PDF and multi-page document processing.
+- Introduce human-in-the-loop verification.
+- Add confidence-based extraction review.
+- Improve OCR accuracy for low-quality scans.
+- Evaluate larger agreement datasets.
+- Add additional local vision-language model providers.
+- Introduce advanced document classification.
+- Build an analytics dashboard for extraction performance.
+
+## 17. Development Workflow
+
+The project development process followed these stages:
+
+1. Analyzed the company assignment requirements.
+2. Inspected the supplied dataset and document formats.
+3. Designed a modular document-processing architecture.
+4. Implemented DOCX text and table extraction.
+5. Implemented image preprocessing and OCR.
+6. Integrated configurable semantic LLM extraction.
+7. Implemented structured metadata validation.
+8. Developed FastAPI endpoints.
+9. Developed the Streamlit user interface.
+10. Implemented batch prediction functionality.
+11. Developed evaluation and validation scripts.
+12. Added automated tests.
+13. Documented setup, execution, and evaluation procedures.
+14. Prepared the project for GitHub version control.
+
+## 18. Author
+
+**Hrutik Gujarkar**
+
+B.Tech – Artificial Intelligence and Data Science
+
+GitHub: [HrutikGujarkar](https://github.com/HrutikGujarkar)
+
+---
+
+**Project:** Rental Agreement Metadata Extraction System
+
+**Category:** Artificial Intelligence | Machine Learning | Document Intelligence | Generative AI
