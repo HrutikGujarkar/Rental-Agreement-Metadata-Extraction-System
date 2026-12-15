@@ -1,4 +1,4 @@
-"""Conservative image cleanup for scanned agreement OCR."""
+"""Conservative image cleanup for scanned agreement OCR...HRUTIK"""
 
 from io import BytesIO
 import math
