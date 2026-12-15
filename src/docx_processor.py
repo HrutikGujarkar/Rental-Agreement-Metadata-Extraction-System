@@ -1,4 +1,4 @@
-"""Extract ordered paragraph and table text from Word documents."""
+"""Extract ordered paragraph and table text from Word documents..BY HRUTIK."""
 
 from io import BytesIO
 
