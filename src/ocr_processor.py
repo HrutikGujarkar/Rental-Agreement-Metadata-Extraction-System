@@ -1,4 +1,4 @@
-"""Tesseract OCR adapter for PNG scans."""
+"""Tesseract OCR adapter for PNG scans..BY HRUTIK."""
 
 import os
 
