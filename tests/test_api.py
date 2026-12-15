@@ -1,4 +1,4 @@
-"""HTTP contract tests using a synthetic DOCX and a stub pipeline....Hrutik"""
+"""HTTP contract tests using a synthetic DOCX and a stub pipeline....by Hrutik"""
 
 from io import BytesIO
 
