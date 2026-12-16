@@ -1,4 +1,4 @@
-# Rental Agreement Metadata Extraction System....BY HRUTIK
+# Rental Agreement Metadata Extraction System....BY HRUTIK GUJARKAR
 
 An AI-powered Document Intelligence System that automatically extracts structured metadata from rental agreements in DOCX and scanned PNG formats using OCR and Large Language Models (LLMs).
 
