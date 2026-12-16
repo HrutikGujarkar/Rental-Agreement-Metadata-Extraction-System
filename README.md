@@ -192,7 +192,7 @@ rental-agreement-metadata-extraction/
 ### Step 1: Clone the Repository
 
 ```bash
-git clone https://github.com/HrutikGujarkar/rental-agreement-metadata-extraction.git
+git clone https://github.com/HrutikGujarkar/Rental-Agreement-Metadata-Extraction-System
 
 cd rental-agreement-metadata-extraction
 ```
@@ -220,8 +220,6 @@ Create the environment configuration file:
 ```powershell
 Copy-Item .env.example .env
 ```
-
-Never commit your actual `.env` file or API credentials.
 
 ### Step 5: Install Tesseract OCR
 
@@ -263,8 +261,7 @@ Configure `.env`:
 
 ```env
 EXTRACTION_PROVIDER=openai
-OPENAI_API_KEY=your_api_key
-OPENAI_MODEL=gpt-4o-mini
+OPENAI_API_KEY=----------------------------
 ```
 
 The OpenAI provider requires valid credentials and internet access.
@@ -275,7 +272,6 @@ The OpenAI provider requires valid credentials and internet access.
 EXTRACTION_PROVIDER=none
 ```
 
-In this mode, the application does not send document text to an external model and returns null metadata with a configuration warning.
 
 ## 9. Running the Application
 
